@@ -34,6 +34,12 @@ HashiCorp [recommends revoking the root tokens](https://developer.hashicorp.com/
 
 If you want to decrypt the root token for some reason, see {{% xref "/docs/concepts/unseal-keys/decrypt-root-token.md" %}}.
 
+## Rotate the Google Cloud KMS key
+
+Cloud KMS decrypts a value with the key version that encrypted it, so after you rotate the key the stored keys are still bound to the old version. The first time Bank-Vaults reads a key that isn't on the primary version, it encrypts every stored key (`vault-root`, `vault-unseal-N` and `vault-recovery-N`) again with the primary version and writes them back. Only disable the old key version after that happened, which shows up as a `re-encrypted key` line in the logs for each key.
+
+This needs the `cloudkms.cryptoKeyVersions.useToEncrypt` permission on the key and write access to the GCS bucket, in addition to what reading the keys needs. With a read-only service account the reads keep working, but every read logs a warning and the keys stay on the old version, so don't disable it.
+
 ## Unseal Vault
 
 > Unsealing is the process of constructing the master key necessary to read the decryption key to decrypt data, allowing access to Vault. ([From the official Vault documentation](https://developer.hashicorp.com/vault/docs/concepts/seal))

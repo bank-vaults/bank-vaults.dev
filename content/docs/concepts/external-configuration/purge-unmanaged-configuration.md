@@ -52,3 +52,23 @@ purgeUnmanagedConfig:
 This will remove any unmanaged or manual changes in Vault but it will leave `secrets` untouched.
 So if you enabled a new secret engine manually (and it's not in Bank-Vaults configuration),
 Bank-Vaults will not remove it.
+
+## Purge unmanaged secrets engine roles
+
+By default the purge only removes whole secrets engines, it leaves the roles inside a managed engine alone, so roles created by Terraform or by hand survive. To also delete the roles that no configuration file declares, switch it on with `secrets-engine-roles`:
+
+```yaml
+purgeUnmanagedConfig:
+  enabled: true
+  secrets-engine-roles: true
+```
+
+This covers the `roles` and `static-roles` of the `aws`, `azure`, `consul`, `database`, `kubernetes`, `pki` and `ssh` engines, and only collections that at least one configuration file declares. Bank-Vaults checks the type of the mount in Vault before it lists anything, so an engine whose real type differs from the configuration is skipped. An empty list such as `roles: []` declares no roles, so every role in that collection is deleted.
+
+To keep the roles while the switch is on in another configuration file, exclude them:
+
+```yaml
+purgeUnmanagedConfig:
+  exclude:
+    secrets-engine-roles: true
+```

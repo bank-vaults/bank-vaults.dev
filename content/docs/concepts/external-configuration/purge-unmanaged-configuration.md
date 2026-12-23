@@ -63,7 +63,7 @@ purgeUnmanagedConfig:
   secrets-engine-roles: true
 ```
 
-This covers the `roles` and `static-roles` of the `aws`, `azure`, `consul`, `database`, `kubernetes`, `pki` and `ssh` engines, and only collections that at least one configuration file declares. Bank-Vaults checks the type of the mount in Vault before it lists anything, so an engine whose real type differs from the configuration is skipped. An empty list such as `roles: []` declares no roles, so every role in that collection is deleted.
+This covers the `roles` of the `aws`, `azure`, `consul`, `database`, `kubernetes`, `pki` and `ssh` engines, and the `static-roles` of the `database` engine, and only collections that at least one configuration file declares. Other collections, such as the static roles of the `aws` engine, are left alone. Bank-Vaults checks the type of the mount in Vault before it lists anything, and skips the path if any configuration entry for it has a different type or no type. Role names are compared case-insensitively, since some engines (for example `azure` and `kubernetes`) store them in lower case. An empty list such as `roles: []` declares no roles, so every role in that collection is deleted.
 
 To keep the roles while the switch is on in another configuration file, exclude them:
 

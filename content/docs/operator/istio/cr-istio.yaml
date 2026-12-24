@@ -6,7 +6,6 @@ metadata:
 spec:
   size: 1
   image: hashicorp/vault:2.0.1
-  bankVaultsImage: ghcr.io/bank-vaults/bank-vaults:latest
 
   # Common annotations for all created resources
   annotations:
@@ -86,7 +85,7 @@ spec:
   # Support for distributing the generated CA certificate Secret to other namespaces.
   # Define a list of namespaces or use ["*"] for all namespaces.
   caNamespaces:
-    - "vswh"
+    - "vault-system"
     - "app"
 
   # Describe where you would like to store the Vault unseal keys and root token.
@@ -132,7 +131,7 @@ spec:
           # Allow every pod in the default namespace to use the secret kv store
           - name: default
             bound_service_account_names: ["vault-secrets-webhook", "vault", "default"]
-            bound_service_account_namespaces: ["vault-infra", "app"]
+            bound_service_account_namespaces: ["vault-system", "app"]
             policies: ["allow_secrets", "allow_pki"]
             ttl: 1h
 
@@ -185,7 +184,7 @@ spec:
             MYSQL_ROOT_PASSWORD: s3cr3t
             MYSQL_PASSWORD: 3xtr3ms3cr3t
 
-  vaultEnvsConfig:
+  secretInitsConfig:
     - name: VAULT_LOG_LEVEL
       value: debug
     - name: VAULT_STORAGE_FILE

@@ -12,6 +12,10 @@ We provide the following tools for Hashicorp Vault to make its usage easier and 
 - [bank-vaults CLI]({{< relref "/docs/cli-tool/_index.md" >}}) makes working with Hashicorp Vault easier. For example, it can automatically initialize, unseal, and configure Vault.
 - [Vault operator]({{< relref "/docs/operator/_index.md" >}}) is a Kubernetes operator that helps you operate Hashicorp Vault in a Kubernetes environment.
 - [Vault secrets webhook]({{< relref "/docs/mutating-webhook/_index.md" >}}) is a mutating webhook for injecting secrets directly into Kubernetes pods, config maps and custom resources.
+- [Secrets webhook]({{< relref "/docs/secrets-webhook/_index.md" >}}) is a mutating webhook that supports several secret stores: HashiCorp Vault, OpenBao, and AWS Secrets Manager and Systems Manager Parameter Store.
+- [vault-env](https://github.com/bank-vaults/vault-env) and [secret-init](https://github.com/bank-vaults/secret-init) are the init systems that the webhooks use to inject the secrets into the containers. You can also use them as standalone tools.
+- [Vault Secrets Reloader](https://github.com/bank-vaults/vault-secrets-reloader) (alpha) is a Kubernetes controller that starts a new rollout of a workload when a Vault secret it uses changes.
+- [Secret Sync](https://github.com/bank-vaults/secret-sync) (alpha) synchronizes secrets between secret stores.
 - [Vault SDK]({{< relref "/docs/go-library/_index.md" >}}) is a Go client wrapper for the official Vault client with automatic token renewal, built-in Kubernetes support, and a dynamic database credential provider. It makes it easier to work with Vault when developing your own Go applications.
 
 ![Bank-Vaults overview](/docs/images/bank-vault-overview.png)

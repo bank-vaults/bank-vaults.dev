@@ -7,9 +7,10 @@ aliases:
 
 You can add environment variables to the different containers of the Bank-Vaults pod using the following configuration options:
 
-- `envsConfig`: Adds environment variables to all Bank-Vaults pods.
-- `sidecarEnvsConfig`: Adds environment variables to Vault sidecar containers.
-- `vaultEnvsConfig`: Adds environment variables to the Vault container.
+- `envsConfig`: Adds environment variables to the `bank-vaults` containers: the sidecar in the Vault pods, and the configurer.
+- `sidecarEnvsConfig`: Adds environment variables to the sidecar containers in the Vault pods, for example, `bank-vaults` and the Prometheus exporter.
+- `secretInitsConfig`: Adds environment variables to the Vault container.
+- `vaultEnvsConfig`: Deprecated, use `secretInitsConfig` instead.
 
 For example:
 

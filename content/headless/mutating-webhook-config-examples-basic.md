@@ -15,10 +15,10 @@ The webhook checks if a container has environment variables defined in the follo
               key: AWS_SECRET_ACCESS_KEY
 # or
         - name: AWS_SECRET_ACCESS_KEY
-            valueFrom:
-              configMapKeyRef:
-                name: aws-key-configmap
-                key: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            configMapKeyRef:
+              name: aws-key-configmap
+              key: AWS_SECRET_ACCESS_KEY
 ```
 
 The webhook checks if a container has *envFrom* and parses the defined ConfigMaps and Secrets:
@@ -54,5 +54,5 @@ kind: ConfigMap
 metadata:
   name: aws-key-configmap
 data:
-  AWS_SECRET_ACCESSKEY: vault:secret/data/accounts/aws#AWS_SECRET_ACCESS_KEY
+  AWS_SECRET_ACCESS_KEY: vault:secret/data/accounts/aws#AWS_SECRET_ACCESS_KEY
 ```

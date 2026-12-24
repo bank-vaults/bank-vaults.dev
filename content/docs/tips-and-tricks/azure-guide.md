@@ -94,8 +94,8 @@ az role assignment create --assignee "<YourEnterpriseApplicationObjectID>" --sco
 ### Create an Azure Key Vault and permit access for the AKS cluster
 
 ```bash
-# create Azure Key Vault
-az keyvault create --resource-group "bank-vaults-test-rg" --name "bank-vaults-test-kv" --location "EastUS"
+# create Azure Key Vault that uses access policies
+az keyvault create --resource-group "bank-vaults-test-rg" --name "bank-vaults-test-kv" --location "EastUS" --enable-rbac-authorization false
 {...}
 
 # get the AKS cluster's Object ID
@@ -103,7 +103,7 @@ az aks show --resource-group "bank-vaults-test-rg" --name "bank-vaults-test-clus
 <YourAKSClusterObjectID>
 
 # set policy
-az keyvault set-policy --name "bank-vaults-test-kv" --object-id <YourAKSClusterObjectID> --secret-permissions all --key-permissions all --certificate-permissions all
+az keyvault set-policy --name "bank-vaults-test-kv" --object-id <YourAKSClusterObjectID> --secret-permissions get set
 {...}
 ```
 
@@ -156,7 +156,7 @@ helm upgrade --install --wait vault-secrets-webhook oci://ghcr.io/bank-vaults/he
 
 ### Start a pre-configured Vault instance
 
-Create a `cr-azure.yaml` resource definition file as defined below. Replace `<YourStorageAccountKey>`, `<YourTenantId>`, `<YourAppRegistrationObjectId>`, `<YourAppRegistrationClientSecret>`, `<YourSubscriptionId>` and `<YourAKSClusterObjectID>` with the values acquired in the previous steps.
+Create a `cr-azure.yaml` resource definition file as defined below. Replace `<YourStorageAccountKey>`, `<YourTenantId>`, `<YourAppRegistrationApplicationId>`, `<YourAppRegistrationClientSecret>`, `<YourSubscriptionId>` and `<YourAKSClusterObjectID>` with the values acquired in the previous steps.
 Make sure to also update the `spec.unsealConfig.azure.keyVaultName`, `spec.config.storage.azure.accountName`, `spec.config.storage.azure.container` fields other names were used for these Azure resources compared to this guide.
 
 The Vault Operator can put some initial secrets into Vault when configuring it (`spec.externalConfig.startupSecrets`), which will be used to test the initial deployment.
@@ -197,8 +197,8 @@ spec:
       statsd_address: localhost:9125
     ui: true
 
-  # See: https://banzaicloud.com/docs/bank-vaults/cli-tool/#example-external-vault-configuration
-  # The repository also contains a lot examples in the deploy/ and operator/deploy directories.
+  # See: https://bank-vaults.dev/docs/concepts/external-configuration/
+  # The vault-operator repository also contains a lot of examples in the deploy/examples directory.
   externalConfig:
     policies:
       - name: allow_secrets
@@ -298,7 +298,7 @@ spec:
         app.kubernetes.io/name: bank-vaults-test
       annotations:
         vault.security.banzaicloud.io/vault-addr: "https://vault:8200"
-        vault.security.banzaicloud.io/vault-skip-verify: "true"
+        vault.security.banzaicloud.io/vault-tls-secret: "vault-tls"
         vault.security.banzaicloud.io/vault-role: "default"
         vault.security.banzaicloud.io/vault-path: "azure"
         vault.security.banzaicloud.io/vault-auth-method: "azure"
@@ -321,10 +321,14 @@ spec:
               cpu: "100m"
 ```
 
+The `vault-tls-secret` annotation makes the injected init process verify Vault with the CA certificate in the `vault-tls` Secret, which must be in the namespace of the Pod. The `vault-skip-verify` annotation works only if the webhook runs with `VAULT_ALLOW_OBJECT_SKIP_VERIFY=true`.
+
+The `vault-addr` annotation must be the same as the `VAULT_ADDR` of the webhook (`https://vault:8200` by default), or one of the addresses in the `VAULT_ADDR_ALLOWLIST` environment variable of the webhook.
+
 Apply it and then watch for its logs - are the secrets injected by the Webhook present?
 
 ```bash
-kubectl appply -f deployment.yaml
+kubectl apply -f deployment.yaml
 
 kubectl logs -l app.kubernetes.io/name=bank-vaults-test --follow
 ```

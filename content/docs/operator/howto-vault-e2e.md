@@ -29,6 +29,8 @@ on a production website or ingress-controller that has a lot of traffic.
 
 ### ingress-nginx
 
+> Note: The ingress-nginx project is [retired](https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) and does not get security fixes anymore. For new deployments, use an ingress controller that is maintained and supports TLS passthrough. The following example shows the settings for ingress-nginx.
+
 values.yaml
 
 ```yaml
@@ -47,16 +49,19 @@ controller:
       requiredDuringSchedulingIgnoredDuringExecution:
       - labelSelector:
           matchExpressions:
-          - key: release
+          - key: app.kubernetes.io/instance
             operator: In
             values: ["vault-ingress"]
         topologyKey: kubernetes.io/hostname
 ```
 
-### Install nginx-ingress via helm
+### Install ingress-nginx via helm
+
+Because of the `scope` setting, the controller watches only its own namespace, so install it into the namespace of Vault:
 
 ```bash
-helm install nginx-stable/nginx-ingress --name my-release -f values.yaml
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm install vault-ingress ingress-nginx/ingress-nginx --namespace secrets -f values.yaml
 ```
 
 ## Configuration
@@ -87,13 +92,30 @@ metadata:
   name: "vault"
   namespace: secrets
 spec:
-  size: 2
+  size: 3
   image: hashicorp/vault:2.0.1
-  bankVaultsImage: ghcr.io/bank-vaults/bank-vaults:latest
+
+  # This ServiceAccount must have permission to manage Secrets in the namespace of Vault
+  serviceAccount: vault
+
+  volumeClaimTemplates:
+    - metadata:
+        name: vault-raft
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        volumeMode: Filesystem
+        resources:
+          requests:
+            storage: 1Gi
 
   # A YAML representation of a final vault config file.
   # See https://developer.hashicorp.com/vault/docs/configuration for more information.
   config:
+    disable_mlock: true
+    storage:
+      raft:
+        path: "/vault/file"
     listener:
       - tcp:
           address: "0.0.0.0:8200"
@@ -103,8 +125,8 @@ spec:
           address: "0.0.0.0:8300"
           tls_cert_file: /etc/ingress-tls/tls.crt
           tls_key_file: /etc/ingress-tls/tls.key
-    api_addr: https://vault:8200
-    cluster_addr: https://vault:8201
+    api_addr: https://vault.secrets:8200
+    cluster_addr: "https://${.Env.POD_NAME}:8201"
     ui: true
 ```
 
@@ -130,6 +152,8 @@ spec:
         secretName: wildcard.example.com
 
   volumeMounts:
+    - name: vault-raft
+      mountPath: /vault/file
     - name: wildcard-ssl
       mountPath: /etc/ingress-tls
 ```
@@ -153,7 +177,10 @@ spec:
           http:
             paths:
               - path: /
+                pathType: Prefix
                 backend:
-                  serviceName: vault
-                  servicePort: 8300
+                  service:
+                    name: vault
+                    port:
+                      number: 8300
 ```

@@ -15,7 +15,7 @@ To monitor the webhook with Prometheus and Grafana, complete the following steps
 1. Install the Prometheus Operator Bundle:
 
     ```bash
-    kubectl apply -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/master/bundle.yaml
+    kubectl create -f https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/main/bundle.yaml
     ```
 
 1. Install the webhook with monitoring and Prometheus Operator ServiceMonitor enabled:
@@ -25,13 +25,24 @@ To monitor the webhook with Prometheus and Grafana, complete the following steps
         oci://ghcr.io/bank-vaults/helm-charts/vault-secrets-webhook \
         --namespace vault-infra \
         --set metrics.enabled=true \
-        --set metrics.serviceMonitor.enabled={}
+        --set metrics.serviceMonitor.enabled=true
     ```
+
+1. Create the `prometheus` ServiceAccount and its RBAC resources, as described in the [Prometheus Operator documentation](https://prometheus-operator.dev/docs/platform/platform-guide/).
 
 1. Create a Prometheus instance which monitors the components of Bank-Vaults:
 
     ```bash
-    kubectl apply -f https://raw.githubusercontent.com/bank-vaults/vault-operator/main/test/prometheus.yaml
+    kubectl apply -f - <<EOF
+    apiVersion: monitoring.coreos.com/v1
+    kind: Prometheus
+    metadata:
+      name: prometheus
+    spec:
+      serviceAccountName: prometheus
+      serviceMonitorSelector: {}
+      serviceMonitorNamespaceSelector: {}
+    EOF
     ```
 
 1. Create a Grafana instance and expose it:

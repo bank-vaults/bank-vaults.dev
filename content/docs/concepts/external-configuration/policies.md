@@ -20,3 +20,5 @@ policies:
              capabilities = ["read", "list"]
            }
 ```
+
+To use the accessor of an auth method in a [templated policy](https://developer.hashicorp.com/vault/docs/concepts/policies#templated-policies), see the [`accessor` function]({{< relref "/docs/operator/templating-configuration.md#accessor" >}}).

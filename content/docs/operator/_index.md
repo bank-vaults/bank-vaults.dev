@@ -44,9 +44,9 @@ Make sure to set up a solution for backing up the storage backend to prevent dat
 
 ## Pod anti-affinity
 
-If you want to setup pod anti-affinity, you can set `podAntiAffinity` vault with a topologyKey value.
-For example, you can use `failure-domain.beta.kubernetes.io/zone` to force K8S deploy vault on multi AZ.
+If you want to setup pod anti-affinity, set the `affinity` field in the Vault custom resource. The `podAntiAffinity` field, which takes only a topologyKey value, is deprecated.
+For example, you can use `topology.kubernetes.io/zone` as the topologyKey to force K8S deploy vault on multi AZ.
 
 ## Delete a resource created by the operator
 
-If you manually delete a resource that the Bank-Vaults operator has created (for example, the Ingress resource), the operator automatically recreates it every 30 seconds. If it doesn't, then something went wrong, or the operator is not running. In this case, check the logs of the operator.
+If you manually delete a resource that the Bank-Vaults operator has created (for example, the Ingress resource), the operator automatically recreates it at the next reconciliation. The `syncPeriod` value of the Helm chart sets how often this happens, the default is one minute. If it doesn't, then something went wrong, or the operator is not running. In this case, check the logs of the operator.

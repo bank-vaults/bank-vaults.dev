@@ -29,10 +29,24 @@ Basically, you have to grant `cluster2` access to the Vault running on `cluster1
 
     {{< include-headless "install-operator-rbac.md" >}}
 
-    You can use the `vault` ServiceAccount token as a `token_reviewer_jwt` in the auth configuration. To retrieve the token, run the following command:
+    You can use the `vault` ServiceAccount token as a `token_reviewer_jwt` in the auth configuration. Kubernetes 1.24 and later does not create a Secret with a token for ServiceAccounts, so [create one](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#manually-create-a-long-lived-api-token-for-a-serviceaccount):
 
     ```bash
-    kubectl get secret $(kubectl get sa vault -o jsonpath='{.secrets[0].name}') -o jsonpath='{.data.token}' | base64 --decode
+    kubectl apply -f - <<EOF
+    apiVersion: v1
+    kind: Secret
+    metadata:
+      name: vault-token
+      annotations:
+        kubernetes.io/service-account.name: vault
+    type: kubernetes.io/service-account-token
+    EOF
+    ```
+
+    To retrieve the token, run the following command:
+
+    ```bash
+    kubectl get secret vault-token -o jsonpath='{.data.token}' | base64 --decode
     ```
 
 1. In the `vault.banzaicloud.com` custom resource (for example, in this [sample CR](https://github.com/bank-vaults/vault-operator/blob/v{{< param "latest_vault_operator" >}}/deploy/examples/cr.yaml)) of `cluster1`, define an `externalConfig` section. Fill the values of the `kubernetes_ca_cert`, `kubernetes_host`, and `token_reviewer_jwt` using the data collected in the previous steps.
@@ -87,6 +101,15 @@ Basically, you have to grant `cluster2` access to the Vault running on `cluster1
     kubectl apply -f your-proper-vault-cr.yaml
     ```
 
+1. On `cluster2`, allow the address of Vault in the Helm chart values of the `vault-secrets-webhook`. Use the same address, including the port, as in the `vault-addr` annotation. For details, see [Vault addresses and TLS verification in annotations]({{< relref "/docs/mutating-webhook/configuration.md#annotation-limits" >}}).
+
+    ```yaml
+    env:
+      VAULT_ADDR_ALLOWLIST: "https://vault-dns-name:443"
+    ```
+
+1. If the certificate of Vault is not signed by a CA that your application containers trust, create a Secret on `cluster2` in the namespace of your Pods, with the CA certificate under the `ca.crt` key. The following example calls it `vault-tls`. For Secrets, ConfigMaps, and custom resources, create the Secret in the namespace of the webhook.
+
 1. After Vault started in `cluster1`, you can use the `vault-secrets-webhook` in `cluster2` with the proper annotations. For example:
 
     ```yaml
@@ -102,7 +125,7 @@ Basically, you have to grant `cluster2` access to the Vault running on `cluster1
           annotations:
             vault.security.banzaicloud.io/vault-addr: "https://vault-dns-name:443"
             vault.security.banzaicloud.io/vault-role: "default"
-            vault.security.banzaicloud.io/vault-skip-verify: "true"
+            vault.security.banzaicloud.io/vault-tls-secret: "vault-tls"
             vault.security.banzaicloud.io/vault-path: "kubernetes"
     ```
 
@@ -121,4 +144,4 @@ You can use a cloud identity to authenticate the mutating-webhook against the ex
       VAULT_ROLE: default
     ```
 
-For the `VAULT_AUTH_METHOD` env var, the following types are supported: **"kubernetes", "aws-ec2", "gcp-gce", "gcp-iam", "jwt", "azure"**
+For the `VAULT_AUTH_METHOD` env var, the following types are supported: **"kubernetes", "aws-ec2", "aws-iam", "gcp-gce", "gcp-iam", "jwt", "azure"**

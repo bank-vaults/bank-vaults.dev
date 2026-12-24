@@ -20,12 +20,10 @@ mutation are:
 
   * The vault operator instantiates:
     * the vault configurer pod(s),
-    * the vault pod(s),
-    * the vault-secrets-webhook pod(s).
+    * the vault pod(s). The `bank-vaults` sidecar in these pods unseals the vault.
   * The vault configurer:
-    * unseals the vault,
     * configures vault with policies, roles, and so on.
-  * vault-secrets-webhook does nothing more than:
+  * vault-secrets-webhook is installed separately, with its own Helm chart. It does nothing more than:
     * monitors cluster for resources with specific annotations for secrets injection, and
     * integrates with vault API to answer secrets requests from those resources for
       requested secrets.
@@ -83,7 +81,8 @@ configurer uses to configure your running Vault:
     listener:
       tcp:
         address: 0.0.0.0:8200
-        # Commenting the following line and deleting tls_cert_file and tls_key_file disables TLS
+        # Uncommenting the following line and deleting tls_cert_file and tls_key_file disables TLS
+        # tls_disable: true
         tls_cert_file: /vault/tls/server.crt
         tls_key_file: /vault/tls/server.key
     storage:
@@ -94,8 +93,6 @@ configurer uses to configure your running Vault:
     env: ""
     path: ""
     secretName: ""
-  etcdSize: 0
-  etcdVersion: ""
   externalConfig:
     policies:
       - name: allow_secrets

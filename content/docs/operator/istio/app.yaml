@@ -13,6 +13,7 @@ spec:
       labels:
         app.kubernetes.io/name: app
       annotations:
+        # This address must be the VAULT_ADDR of the webhook, or listed in its VAULT_ADDR_ALLOWLIST
         vault.security.banzaicloud.io/vault-addr: "https://vault.vault:8200"
         vault.security.banzaicloud.io/vault-tls-secret: vault-tls
     spec:

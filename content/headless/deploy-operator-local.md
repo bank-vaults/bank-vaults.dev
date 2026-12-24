@@ -2,7 +2,7 @@
 ---
 ## Deploy a local Vault operator {#deploy-operator}
 
-This is the simplest scenario: you install the Vault operator on a simple cluster. The following commands install a single-node Vault instance that stores unseal and root tokens in Kubernetes secrets. If you want to customize the Helm chart, see the [list of `vault-operator` Helm chart values](https://github.com/bank-vaults/vault-operator/tree/main/deploy/charts/vault-operator#values).
+This is the simplest scenario: you install the Vault operator on a simple cluster. The following commands install a three-node Vault cluster with Raft storage that stores unseal and root tokens in Kubernetes secrets. If you want to customize the Helm chart, see the [list of `vault-operator` Helm chart values](https://github.com/bank-vaults/vault-operator/tree/main/deploy/charts/vault-operator#values).
 
 1. Install the Bank-Vaults operator:
 
@@ -10,21 +10,17 @@ This is the simplest scenario: you install the Vault operator on a simple cluste
     helm upgrade --install --wait vault-operator oci://ghcr.io/bank-vaults/helm-charts/vault-operator
     ```
 
-    Expected output:
+    The output should include the following lines:
 
     ```bash
-    Release "vault-operator" does not exist. Installing it now.
-    Pulled: ghcr.io/bank-vaults/helm-charts/vault-operator:1.20.0
-    Digest: sha256:46045be1c3b215f0c734908bb1d4022dc91eae48d2285382bb71d63f72c737d1
     NAME: vault-operator
-    LAST DEPLOYED: Thu Jul 27 11:22:55 2023
     NAMESPACE: default
     STATUS: deployed
     REVISION: 1
     TEST SUITE: None
     ```
 
-1. Create a Vault instance using the Vault custom resources. This will create a Kubernetes `CustomResource` called `vault` and a PersistentVolumeClaim for it:
+1. Create a Vault instance using the Vault custom resources. This will create a Kubernetes `CustomResource` called `vault` and a PersistentVolumeClaim for each of its three pods:
 
     {{< include-headless "install-operator-rbac.md" >}}
 
@@ -36,14 +32,7 @@ This is the simplest scenario: you install the Vault operator on a simple cluste
     kubectl get pods
     ```
 
-    Expected output:
-
-    ```bash
-    NAME                                                        READY     STATUS    RESTARTS   AGE
-    vault-0                                                     3/3       Running   0          10s
-    vault-configurer-6c545cb6b4-dmvb5                           1/1       Running   0          10s
-    vault-operator-788559bdc5-kgqkg                             1/1       Running   0          23s
-    ```
+    The output should list the `vault-0`, `vault-1`, and `vault-2` pods with three ready containers (`3/3`), and one `vault-configurer` and one `vault-operator` pod (`1/1`).
 
 1. Configure your Vault client to access the Vault instance running in the *vault-0* pod.
 
@@ -74,7 +63,7 @@ This is the simplest scenario: you install the Vault operator on a simple cluste
         vault status
         ```
 
-        Expected output:
+        The output should include the following values:
 
         ```bash
         Key             Value
@@ -84,10 +73,9 @@ This is the simplest scenario: you install the Vault operator on a simple cluste
         Sealed          false
         Total Shares    5
         Threshold       3
-        Version         1.5.4
-        Cluster Name    vault-cluster-27ecd0e6
-        Cluster ID      ed5492f3-7ef3-c600-aef3-bd77897fd1e7
-        HA Enabled      false
+        Version         2.0.1
+        Storage Type    raft
+        HA Enabled      true
         ```
 
     1. To authenticate to Vault, you can access its root token by running:
@@ -101,9 +89,10 @@ This is the simplest scenario: you install the Vault operator on a simple cluste
     1. Now you can interact with Vault. For example, add a secret by running `vault kv put secret/demosecret/aws AWS_SECRET_ACCESS_KEY=s3cr3t`
         If you want to access the Vault web interface, open *https://127.0.0.1:8200* in your browser using the root token (to reveal the token, run `echo $VAULT_TOKEN`).
 
-For other configuration examples of the Vault CustomResource, see the YAML files in the [deploy/examples](https://github.com/bank-vaults/vault-operator/tree/main/deploy/examples) and [test/deploy](https://github.com/bank-vaults/vault-operator/tree/main/test/deploy) directories of the vault-operator repository. After you are done experimenting with Bank-Vaults and you want to delete the operator, you can delete the related CRs:
+For other configuration examples of the Vault CustomResource, see the YAML files in the [deploy/examples](https://github.com/bank-vaults/vault-operator/tree/main/deploy/examples) and [test/deploy](https://github.com/bank-vaults/vault-operator/tree/main/test/deploy) directories of the vault-operator repository. After you are done experimenting with Bank-Vaults you can delete the Vault instance, the related RBAC resources, and the operator:
 
 ```bash
-kubectl kustomize https://github.com/bank-vaults/vault-operator/deploy/rbac | kubectl delete -f -
 kubectl delete -f https://raw.githubusercontent.com/bank-vaults/vault-operator/v{{< param "latest_vault_operator" >}}/deploy/examples/cr-raft.yaml
+kubectl kustomize "https://github.com/bank-vaults/vault-operator/deploy/rbac?ref=v{{< param "latest_vault_operator" >}}" | kubectl delete -f -
+helm uninstall vault-operator
 ```

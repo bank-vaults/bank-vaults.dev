@@ -12,11 +12,17 @@ Currently the following auth methods are supported:
 - [AppRole](#auth-approle)
 - [AWS](#auth-aws)
 - [Azure](#auth-azure)
+- [Cert](#auth-cert)
 - [GCP](#auth-gcp)
 - [GitHub](#auth-github)
 - [JWT](#auth-jwt)
 - [Kubernetes](#auth-kubernetes)
 - [LDAP](#auth-ldap)
+- OCI, configured with `config` and `roles`
+- [OIDC](#auth-oidc)
+- [Okta](#auth-okta)
+- [Token](#auth-token)
+- [Userpass](#auth-userpass)
 
 ## AppRole auth method {#auth-approle}
 
@@ -53,6 +59,9 @@ auth:
       access_key: VKIAJBRHKH6EVTTNXDHA
       secret_key: vCtSM8ZUEQ3mOFVlYPBQkf2sO6F/W7a5TVzrl3Oj
       iam_server_id_header_value: vault-dev.example.com # consider setting this to the Vault server's DNS name
+      # Optional, see https://developer.hashicorp.com/vault/api-docs/auth/aws#configure-identity-integration
+      aws-identity-integration:
+        iam_alias: role_id
     crossaccountrole:
     # Add cross account number and role to assume in the cross account
     # https://developer.hashicorp.com/vault/api-docs/auth/aws#create-sts-role
@@ -95,6 +104,26 @@ auth:
           - "00000000-0000-0000-0000-000000000000"
 ```
 
+## Cert auth method {#auth-cert}
+
+Allows authentication with [TLS client certificates](https://developer.hashicorp.com/vault/docs/auth/cert).
+
+```yaml
+auth:
+  - type: cert
+    config:
+      disable_binding: true
+    roles:
+      - name: jenkins
+        policies: jenkins
+        display_name: jenkins
+        certificate: |
+          -----BEGIN CERTIFICATE-----
+          ...
+          -----END CERTIFICATE-----
+        ttl: "3600"
+```
+
 ## GCP auth method {#auth-gcp}
 
 Create roles in Vault which can be used for
@@ -111,7 +140,7 @@ auth:
     config:
       # Credentials context is service account's key. Can download when you create a key for service account.
       # No need to manually create it. Just paste the json context as multiline yaml.
-      credentials: -|
+      credentials: |-
         {
           "type": "service_account",
           "project_id": "PROJECT_ID",
@@ -174,6 +203,7 @@ auth:
       oidc_discovery_url: https://myco.auth0.com/
     roles:
     - name: role1
+      role_type: jwt
       bound_audiences:
         - https://vault.plugin.auth.jwt.test
       user_claim: https://vault/user
@@ -223,7 +253,6 @@ Create group mappings in Vault which can be used for
 ```yaml
 auth:
   - type: ldap
-    description: LDAP directory auth.
     # add mount options
     # See https://developer.hashicorp.com/vault/api-docs/system/auth#config for more
     # information.
@@ -245,4 +274,66 @@ auth:
       bonifaido:
         groups: developers
         policies: allow_secrets
+```
+
+## OIDC auth method {#auth-oidc}
+
+Allows authentication with an [OIDC provider](https://developer.hashicorp.com/vault/docs/auth/jwt) in the browser.
+
+```yaml
+auth:
+  - type: oidc
+    path: oidc
+    config:
+      oidc_discovery_url: https://myco.auth0.com/
+      oidc_client_id: "${env `OIDC_CLIENT_ID`}"
+      oidc_client_secret: "${env `OIDC_CLIENT_SECRET`}"
+      default_role: role1
+    roles:
+    - name: role1
+      role_type: oidc
+      allowed_redirect_uris:
+        - https://vault.example.com:8200/ui/vault/auth/oidc/oidc/callback
+      user_claim: sub
+      policies: allow_secrets
+      ttl: 1h
+```
+
+## Okta auth method {#auth-okta}
+
+Allows authentication with [Okta](https://developer.hashicorp.com/vault/docs/auth/okta) credentials. You can map policies to `users` and `groups` the same way as for [LDAP](#auth-ldap).
+
+```yaml
+auth:
+  - type: okta
+    config:
+      organization: bank-vaults
+      base_url: okta.com
+```
+
+## Token auth method {#auth-token}
+
+Creates [token roles](https://developer.hashicorp.com/vault/api-docs/auth/token#create-update-token-role). The token auth method is always enabled in Vault.
+
+```yaml
+auth:
+  - type: token
+    roles:
+      - name: prometheus-metrics
+        allowed_policies:
+          - prometheus-metrics
+        orphan: true
+```
+
+## Userpass auth method {#auth-userpass}
+
+Allows authentication with a [username and password](https://developer.hashicorp.com/vault/docs/auth/userpass). Here `users` is a list.
+
+```yaml
+auth:
+  - type: userpass
+    users:
+      - username: admin
+        password: "${env `ADMIN_PASSWORD`}"
+        token_policies: allow_secrets
 ```

@@ -25,6 +25,8 @@ With the help of these charts you can run a HA Vault instance with automatic ini
 
 {{< include-headless "deploy-operator-local.md" >}}
 
+> Note: The `cr-raft.yaml` example distributes the CA certificate of Vault to the `vswh` namespace, and allows the `secrets-webhook` service account of that namespace to log in to Vault. If you install the webhook into another namespace (like in the following section) or use another service account, change `caNamespaces`, `bound_service_account_namespaces`, and `bound_service_account_names` in the Vault custom resource accordingly.
+
 {{< include-headless "deploy-mutating-webhook.md" >}}
 
 ## Install the CLI tool
@@ -37,16 +39,16 @@ You can download the `bank-vaults` CLI from the [Bank-Vaults releases page](http
 brew install banzaicloud/tap/bank-vaults
 ``` -->
 
-Alternatively, fetch the source code and compile it using go get:
+Alternatively, fetch the source code and compile it using go install:
 
 ```bash
-go get github.com/bank-vaults/bank-vaults/cmd/bank-vaults
-go get github.com/bank-vaults/bank-vaults/cmd/vault-env
+go install github.com/bank-vaults/bank-vaults/cmd/bank-vaults@latest
+go install github.com/bank-vaults/vault-env@latest
 ```
 
 ## Docker images
 
-If you want to build upon our Docker images, you can find them on Docker Hub:
+If you want to build upon our Docker images, you can find them on the GitHub Container Registry:
 
 ```bash
 docker pull ghcr.io/bank-vaults/vault-operator:latest

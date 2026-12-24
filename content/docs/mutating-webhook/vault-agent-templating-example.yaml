@@ -33,6 +33,6 @@ data:
         password: {{ .Data.password }}
         {{ end }}
       EOH
-      destination = "/etc/secrets/config"
+      destination = "/vault/secrets/config"
       command     = "/bin/sh -c \"kill -HUP $(pidof vault-demo-app) || true\""
     }

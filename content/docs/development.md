@@ -13,9 +13,10 @@ Common prerequisites across the projects:
 
 - A recent [Go toolchain](https://go.dev/dl/) (see each project's `.go-version` file for the exact version).
 - [Docker](https://docs.docker.com/get-docker/) for building container images and running integration tests.
-- [`kind`](https://kind.sigs.k8s.io/) for running Kubernetes-based acceptance tests locally.
+- [`kind`](https://kind.sigs.k8s.io/) for running Kubernetes-based acceptance tests locally. The projects that need it install it with `make deps`.
+- [`kubectl`](https://kubernetes.io/docs/tasks/tools/) for the projects that you run on a Kubernetes cluster.
 
-Additional tools (`kubectl`, `helm`, `kustomize`, `controller-gen`, `golangci-lint`, etc.) are installed automatically into the project's `bin/` directory the first time you run `make deps`.
+Additional tools (`helm`, `kustomize`, `controller-gen`, `golangci-lint`, etc., depending on the project) are installed automatically into the project's `bin/` directory the first time you run `make deps`.
 
 ## Getting started
 
@@ -38,4 +39,4 @@ Additional tools (`kubectl`, `helm`, `kustomize`, `controller-gen`, `golangci-li
    make test
    ```
 
-4. See `make help` for the full list of available targets, and refer to the project's `README.md` and `CONTRIBUTING.md` for project-specific guidance.
+4. See `make help` for the full list of available targets, and refer to the project's `README.md` for project-specific guidance. See also the [Contributing guide]({{< relref "/docs/contributing.md" >}}).

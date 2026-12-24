@@ -14,6 +14,9 @@ Bank-Vaults stores the root token and the unseal keys in one of the following:
 - Azure Key Vault
 - Google Cloud KMS keyring (backed by GCS)
 - Alibaba Cloud KMS (backed by OSS)
+- Oracle Cloud KMS (backed by Object Storage)
+- Another Vault instance (KV version 2)
+- [HSM]({{< relref "/docs/operator/hsm/_index.md" >}}) (on the device, or encrypted in Kubernetes Secrets)
 
 For development and testing purposes, the following solutions are also supported. Do not use these in production environments.
 
@@ -27,10 +30,12 @@ Bank-Vaults stores the following keys:
 
 - `vault-root`, which is Vault's root token.
 - `vault-unseal-N` unseal keys, where `N` is a number, starting at 0 up to the maximum defined minus 1. For example, 5 unseal keys will be `vault-unseal-0 ... vault-unseal-4`.
+- `vault-recovery-N` recovery keys, if Vault uses auto-unseal.
+- `vault-test`, which Bank-Vaults writes before the initialization to check that it can access the storage.
 
 HashiCorp [recommends revoking the root tokens](https://developer.hashicorp.com/vault/docs/concepts/tokens#root-tokens) after the initial set up of Vault has been completed.
 
-> Note: The `vault-root` token is not needed to unseal Vault, and can be removed from the storage if it was put there via the `--init` call to `bank-vaults`.
+> Note: The `vault-root` token is not needed to unseal Vault, but Bank-Vaults uses the stored token to apply the external configuration, and checks it when a new node joins a Raft cluster. Keep a valid root token in the storage while you use these features.
 
 If you want to decrypt the root token for some reason, see {{% xref "/docs/concepts/unseal-keys/decrypt-root-token.md" %}}.
 

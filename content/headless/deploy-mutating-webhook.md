@@ -23,7 +23,7 @@ You can deploy the Vault Secrets Webhook using Helm. Note that:
     kubectl label namespace vault-infra name=vault-infra
     ```
 
-1. Deploy the vault-secrets-webhook chart. If you want to customize the Helm chart, see the [list of `vault-secrets-webhook` Helm chart values](https://github.com/bank-vaults/vault-secrets-webhook/tree/main/deploy/charts/vault-secrets-webhook#configuration).
+1. Deploy the vault-secrets-webhook chart. If you want to customize the Helm chart, see the [list of `vault-secrets-webhook` Helm chart values](https://github.com/bank-vaults/vault-secrets-webhook/tree/main/deploy/charts/vault-secrets-webhook#values).
 
     ```bash
     helm upgrade --install --wait vault-secrets-webhook oci://ghcr.io/bank-vaults/helm-charts/vault-secrets-webhook --namespace vault-infra
@@ -93,9 +93,9 @@ You can deploy the Vault Secrets Webhook using Helm. Note that:
           labels:
             app.kubernetes.io/name: vault
           annotations:
-            vault.security.banzaicloud.io/vault-addr: "https://vault:8200" # optional, the address of the Vault service, default values is https://vault:8200
+            vault.security.banzaicloud.io/vault-addr: "https://vault:8200" # optional, the address of the Vault service, default values is https://vault:8200, other addresses must be in the VAULT_ADDR_ALLOWLIST of the webhook
             vault.security.banzaicloud.io/vault-role: "default" # optional, the default value is the name of the ServiceAccount the Pod runs in, in case of Secrets and ConfigMaps it is "default"
-            vault.security.banzaicloud.io/vault-skip-verify: "false" # optional, skip TLS verification of the Vault server certificate
+            vault.security.banzaicloud.io/vault-skip-verify: "false" # optional, skip TLS verification of the Vault server certificate, "true" works only if VAULT_ALLOW_OBJECT_SKIP_VERIFY is "true" in the webhook
             vault.security.banzaicloud.io/vault-tls-secret: "vault-tls" # optional, the name of the Secret where the Vault CA cert is, if not defined it is not mounted
             vault.security.banzaicloud.io/vault-agent: "false" # optional, if true, a Vault Agent will be started to do Vault authentication, by default not needed and vault-env will do Kubernetes Service Account based Vault authentication
             vault.security.banzaicloud.io/vault-path: "kubernetes" # optional, the Kubernetes Auth mount path in Vault the default value is "kubernetes"

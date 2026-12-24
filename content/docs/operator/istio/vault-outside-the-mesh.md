@@ -45,17 +45,14 @@ First, complete the {{% xref "/docs/operator/istio/_index.md#prerequisites" %}},
 
     ```bash
     kubectl apply -f - <<EOF
-    apiVersion: authentication.istio.io/v1alpha1
-    kind: Policy
+    apiVersion: security.istio.io/v1
+    kind: PeerAuthentication
     metadata:
       name: default
       namespace: vault
-      labels:
-        app: security
     spec:
-      peers:
-      - mtls:
-          mode: PERMISSIVE
+      mtls:
+        mode: PERMISSIVE
     EOF
     ```
 

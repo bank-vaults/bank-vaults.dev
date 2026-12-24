@@ -113,7 +113,6 @@ data:
       ssl {
         ca_cert = "/vault/tls/ca.crt"
       }
-      grace = "5m"
       retry {
         backoff = "1s"
       }
@@ -210,6 +209,7 @@ auth:
       annotations:
         vault.security.banzaicloud.io/vault-ct-configmap: "prometheus-consul-template"
         vault.security.banzaicloud.io/vault-role: prometheus-operator-prometheus
+        vault.security.banzaicloud.io/vault-tls-secret: vault-tls
         vault.security.banzaicloud.io/vault-ct-image: "mycustomimage:latest"
 
     secrets:

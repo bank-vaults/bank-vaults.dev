@@ -1,7 +1,7 @@
 ---
 ---
 ```bash
-kubectl kustomize https://github.com/bank-vaults/vault-operator/deploy/rbac | kubectl apply -f -
+kubectl kustomize "https://github.com/bank-vaults/vault-operator/deploy/rbac?ref=v{{< param "latest_vault_operator" >}}" | kubectl apply -f -
 ```
 
 Expected output:

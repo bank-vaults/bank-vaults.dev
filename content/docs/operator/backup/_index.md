@@ -30,7 +30,7 @@ To configure the vault-operator to create backups of the Vault cluster, complete
         kubectl create namespace velero
         ```
 
-    1. Install Velero with [Restic](https://restic.net/) so you can create PV snapshots as well:
+    1. Install Velero with its [AWS plugin](https://github.com/vmware-tanzu/velero-plugin-for-aws#compatibility) so you can create PV snapshots as well. Use the plugin version that is compatible with your Velero version:
 
         ```bash
         BUCKET=bank-vaults-velero
@@ -39,16 +39,17 @@ To configure the vault-operator to create backups of the Vault cluster, complete
         SECRET_FILE=~/.aws/credentials
 
         helm upgrade --install velero --namespace velero \
-                  --set "configuration.backupStorageLocation[0].name"=aws \
+                  --set-file credentials.secretContents.cloud=${SECRET_FILE} \
+                  --set "configuration.backupStorageLocation[0].name"=default \
                   --set "configuration.backupStorageLocation[0].provider"=aws \
-                  --set "configuration.backupStorageLocation[0].bucket"=YOUR_BUCKET_NAME \
+                  --set "configuration.backupStorageLocation[0].bucket"=${BUCKET} \
                   --set "configuration.backupStorageLocation[0].config.region"=${REGION} \
                   --set "configuration.backupStorageLocation[0].config.kmsKeyId"=${KMS_KEY_ID} \
-                  --set "configuration.volumeSnapshotLocation[0].name"=aws \
+                  --set "configuration.volumeSnapshotLocation[0].name"=default \
                   --set "configuration.volumeSnapshotLocation[0].provider"=aws \
                   --set "configuration.volumeSnapshotLocation[0].config.region"=${REGION} \
                   --set "initContainers[0].name"=velero-plugin-for-aws \
-                  --set "initContainers[0].image"=velero/velero-plugin-for-aws:v1.7.0 \
+                  --set "initContainers[0].image"=velero/velero-plugin-for-aws:v1.14.1 \
                   --set "initContainers[0].volumeMounts[0].mountPath"=/target \
                   --set "initContainers[0].volumeMounts[0].name"=plugins \
                   vmware-tanzu/velero
@@ -58,10 +59,13 @@ To configure the vault-operator to create backups of the Vault cluster, complete
 
     ```bash
     helm upgrade --install vault-operator oci://ghcr.io/bank-vaults/helm-charts/vault-operator
-
-    kubectl apply -f operator/deploy/rbac.yaml
-    kubectl apply -f operator/deploy/cr-raft.yaml
     ```
+
+1. Create a Vault instance:
+
+    {{< include-headless "install-operator-rbac.md" >}}
+
+    {{< include-headless "install-operator-cr.md" >}}
 
     > Note: The Vault CR in cr-raft.yaml has a special flag called `veleroEnabled`. This is useful for file-based Vault storage backends (`file`, `raft`), see the [Velero documentation](https://velero.io/docs/v1.2.0/hooks/):
 
@@ -164,9 +168,9 @@ To configure the vault-operator to create backups of the Vault cluster, complete
         ```bash
         kubectl get pods
         NAME                                READY   STATUS    RESTARTS   AGE
-        vault-0                             4/4     Running   0          1m42s
-        vault-1                             4/4     Running   0          1m42s
-        vault-2                             4/4     Running   0          1m42s
+        vault-0                             3/3     Running   0          1m42s
+        vault-1                             3/3     Running   0          1m42s
+        vault-2                             3/3     Running   0          1m42s
         vault-configurer-5499ff64cb-g75vr   1/1     Running   0          1m42s
         ```
 

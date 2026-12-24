@@ -57,7 +57,7 @@ listener "tcp" {
 }
 ```
 
-Now you have a running vault server which is uninitialized and unsealed you can init and unseal it with `bank-vaults` cli-tool and unseal keys will be stored to a local file:
+Now you have a running vault server which is uninitialized and sealed you can init and unseal it with `bank-vaults` cli-tool and unseal keys will be stored to a local file:
 
 ```shell
 VAULT_ADDR=http://127.0.0.1:8200 bank-vaults unseal --init --mode file
@@ -67,6 +67,7 @@ The unseal keys and root token are stored your working directory:
 
 ```shell
 vault-root
+vault-test
 vault-unseal-0
 vault-unseal-1
 vault-unseal-2
@@ -76,51 +77,55 @@ vault-unseal-4
 
 ## Operator
 
-Developing the operator requires a *working Kubernetes cluster*, minikube and Docker for Mac Kubernetes will suffice.
+Developing the operator requires a *working Kubernetes cluster*, kind, minikube and Docker for Mac Kubernetes will suffice. To create a kind cluster, run `make deps` and `make up` in the [vault-operator](https://github.com/bank-vaults/vault-operator) repository.
 
 The operator consists of two parts, the *bank-vaults sidecar* running inside a container and the *operator itself*.
 
 You can fire up the operator on your machine, so you can debug it locally (yes you don't have to build a container from it), if your kube context points to the development cluster:
 
 ```bash
-make operator-up
+make run
 ```
 
-This installs all the necessary RBAC rules and other CRDs that you need to create a Vault instance. If you change the code of the operator you have to `CTRL + C` this `make` command and rerun it again.
+This installs the CRDs that you need to create a Vault instance, and runs the operator. If you change the code of the operator you have to `CTRL + C` this `make` command and rerun it again.
 
-Now it is time create a Vault instance for yourself, which you can work on:
+Now it is time create a Vault instance for yourself, which you can work on. Run the following commands in another terminal, the first one creates the necessary RBAC rules:
 
 ```bash
-kubectl apply -f operator/deploy/cr.yaml
+kubectl apply -k deploy/rbac
+kubectl apply -f deploy/examples/cr.yaml
 ```
 
-If you change the *bank-vaults sidecar* code you have to build a new Docker image from it:
+If you change the *bank-vaults sidecar* code you have to build a new Docker image from it in the [bank-vaults](https://github.com/bank-vaults/bank-vaults) repository, and set the image in the `bankVaultsImage` attribute of the Vault Custom Resource YAML file (`cr.yaml` in this case):
 
 ```bash
-DOCKER_LATEST=1 make docker
+docker build -t <your-image>:<tag> .
 ```
 
-There are at least four ways to distribute this image in your Kubernetes cluster, by default `IfNotPresent` image pull policy is used:
+There are at least five ways to distribute this image in your Kubernetes cluster, by default `IfNotPresent` image pull policy is used:
 
 - If you are using Docker for Mac, you don't have to anything, the Kubernetes cluster and your host shares the same Docker daemon.
+- If you are using the kind cluster created by `make up`, run `bin/kind load docker-image <your-image>:<tag> --name vault-operator` in the vault-operator repository.
 - If you are using Minikube with `--vm-driver=none` (you are probably using Linux) the same applies as for Docker for Mac
-- If you are using Minikube with some real `vm-driver` you have to run `eval $(minikube docker-env)` before building the Docker image with the `make` command so you build it with the minikube Docker daemon and the image will be stored there
-- Build and re-tag the image and push it to the Docker registry of your choice, don't forget to change the `bankVaultsImage` attribute in the the Vault Custom Resource YAML file (`cr.yaml` in this case).
+- If you are using Minikube with some real `vm-driver` you have to run `eval $(minikube docker-env)` before building the Docker image so you build it with the minikube Docker daemon and the image will be stored there
+- Build the image and push it to the Docker registry of your choice.
 
 Restart the containers using the `bank-vaults` image: Vault instances and the configurer.
 
 ## Webhook
 
-This will deploy the webhook via the Helm chart, scale it to 0, start it locally and proxy it into the cluster (somehow similar to `operator-up` but a bit more complex).
+This will deploy the webhook via the Helm chart, scale it to 0, start it locally and proxy it into the cluster (somehow similar to `make run` of the operator but a bit more complex).
 
-You will need Helm and `kurun` [installed](https://github.com/banzaicloud/kurun#installation) to run this:
+Run the following commands in the repository of the webhook ([secrets-webhook](https://github.com/bank-vaults/secrets-webhook) or [vault-secrets-webhook](https://github.com/bank-vaults/vault-secrets-webhook)). `make deps` installs the required tools, for example, Helm and `kurun`, and `make up` creates a kind cluster:
 
 ```bash
-make webhook-up -j
+make deps
+make up
+make -j run forward
 ```
 
-Now you can try out with mutating a Deployment:
+Now you can try out with mutating a Deployment. This example is in the secrets-webhook repository, and needs a Vault instance at `https://vault:8200`:
 
 ```bash
-kubectl apply -f deploy/test-deployment.yaml
+kubectl apply -f examples/test-deployment.yaml
 ```

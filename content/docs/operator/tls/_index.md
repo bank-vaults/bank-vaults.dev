@@ -19,7 +19,7 @@ The Secret data keys are:
 - `server.crt`
 - `server.key`
 
-> Note: The operator doesn't overwrite this Secret if it already exists, so you can provide this certificate in any other way, for example using [cert-manager](https://cert-manager.io/) or by simply placing it there manually.
+> Note: The operator manages this Secret. It generates a new certificate if the current one is about to expire, or if the hosts of the Vault instance change, even if you have created the Secret yourself. To provide the certificate in any other way, for example using [cert-manager](https://cert-manager.io/) or by placing it there manually, use a Secret with a different name, and set [existingTlsSecretName](#existingtlssecretname).
 
 ## Operator custom TLS settings
 
@@ -57,7 +57,9 @@ Starting with version 1.20, the Vault Helm chart allows you to set custom TLS se
 
 ### SecretName
 
-The name of the secret that contains a TLS server certificate, key, and the corresponding CA certificate. The secret must be in the **kubernetes.io/tls type secret keys + ca.crt key** format. If the attribute is set, the operator uses the certificate already set in the secret, otherwise it generates a new one.
+The name of the secret that contains a TLS server certificate, key, and the corresponding CA certificate. The secret must contain the `ca.crt`, `server.crt`, and `server.key` keys. If the attribute is set, the chart uses the certificate already set in the secret, otherwise it generates a new one.
+
+If your secret contains the `tls.crt` and `tls.key` keys instead (for example, it was created by cert-manager), set `vault.config.listener.tcp.tls_cert_file` to `/vault/tls/tls.crt`, and `vault.config.listener.tcp.tls_key_file` to `/vault/tls/tls.key`.
 
 The `ca.crt` key is mandatory, otherwise the Bank-Vaults components can't verify the Vault server certificate.
 
@@ -94,8 +96,16 @@ The [TLS directory in the documentation](https://github.com/bank-vaults/bank-vau
 
 4. Put these certificates (and the server key) into a Kubernetes Secret:
 
+    - For the chart:
+
     ```bash
-    kubectl create secret generic vault-tls --from-file=ca.crt=ca.pem --from-file=server.crt=server.pem --from-file=server.key=server-key.pem
+    kubectl create secret generic vault-custom-tls --from-file=ca.crt=ca.pem --from-file=server.crt=server.pem --from-file=server.key=server-key.pem
+    ```
+
+    - For the operator:
+
+    ```bash
+    kubectl create secret generic vault-custom-tls --from-file=ca.crt=ca.pem --from-file=tls.crt=server.pem --from-file=tls.key=server-key.pem
     ```
 
 5. Install the Vault instance:
@@ -103,10 +113,10 @@ The [TLS directory in the documentation](https://github.com/bank-vaults/bank-vau
     - With the chart which uses this certificate:
 
     ```bash
-    helm upgrade --install vault ../charts/vault --set tls.secretName=vault-tls
+    helm upgrade --install vault oci://ghcr.io/bank-vaults/helm-charts/vault --set tls.secretName=vault-custom-tls
     ```
 
-    - With the operator, create a Vault custom resource, and apply it:
+    - With the operator, create a Vault custom resource that has `existingTlsSecretName: vault-custom-tls` in its `spec`, and apply it:
 
     ```bash
     kubectl apply -f vault-cr.yaml
@@ -145,3 +155,12 @@ spec:
     name: test-selfsigned
 EOF
 ```
+
+To use this certificate, set the name of the generated Secret in the Vault custom resource:
+
+```yaml
+spec:
+  existingTlsSecretName: selfsigned-cert-tls
+```
+
+If you run more than one Vault instance, add the names of the per-instance Services to `dnsNames` as well, for example, `vault-0`, `vault-0.default`, and `vault-0.default.svc.cluster.local`.

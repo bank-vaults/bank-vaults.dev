@@ -13,6 +13,10 @@ Required CLI tools:
 
 - aws
 
+If you set a prefix for the S3 objects (`--aws-s3-prefix`, or `s3Prefix` in the custom resource), add it before the name of the key in the S3 path.
+
+If you use S3 server-side encryption (`--aws-s3-sse-algo`, or `s3SSE` in the custom resource), S3 decrypts the objects when you download them, so skip the `aws kms decrypt` command.
+
 Steps:
 
 1. Download and decrypt the root token (and the unseal keys, but that is not mandatory) into a file on your local file system:
@@ -41,6 +45,20 @@ Steps:
     ```bash
     export VAULT_TOKEN="$(cat vault-root.txt)"
     ```
+
+## Azure
+
+Required CLI tools:
+
+- `az`
+
+```bash
+KEY_VAULT="my-key-vault"
+
+export VAULT_TOKEN=$(az keyvault secret show --vault-name ${KEY_VAULT} --name vault-root --query value --output tsv)
+```
+
+If you set a prefix for the secrets (`--azure-key-vault-prefix`, or `keyPrefix` in the custom resource), add it before `vault-root`.
 
 ## Google Cloud
 

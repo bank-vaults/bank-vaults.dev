@@ -11,7 +11,9 @@ Bank-Vaults gives you a full control over Vault in a declarative style by removi
 By enabling `purgeUnmanagedConfig` you keep Vault configuration up-to-date.
 So if you added a policy using Bank-Vaults then removed it from the configuration,
 Bank-Vaults will remove it from Vault too. In other words, if you enabled `purgeUnmanagedConfig`
-then any changes not in Bank-Vaults configuration will be removed (including manual changes).
+then the audit devices, auth methods, groups, group aliases, plugins, policies, and secrets engines
+that are not in the Bank-Vaults configuration will be removed (including the ones added manually).
+Roles, users, and other settings inside a managed auth method or secrets engine are not removed.
 
 > WARNING:
 > 
@@ -34,6 +36,14 @@ You can remove **all** unmanaged configuration by enabling the purge option as f
 purgeUnmanagedConfig:
   enabled: true
 ```
+
+## Purge with multiple configuration files
+
+If you use more than one configuration file (`--vault-config-file`), then the purge:
+
+- is enabled if any of the files enables it,
+- keeps everything that any of the files declares, and
+- is suspended while any of the files is empty or invalid.
 
 ## Partially purge unmanaged configuration
 

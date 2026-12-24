@@ -7,26 +7,24 @@ aliases:
 
 The operator and the `bank-vaults` CLI command needs certain cloud permissions to function properly (init, unseal, configuration).
 
+The following permissions are for Bank-Vaults. If Vault uses the same identity, for example, for its storage backend or for auto-unseal, add the permissions that Vault needs.
+
 ## Google Cloud
 
 The Service Account in which the Pod is running has to have the following IAM Roles:
 
-- Cloud KMS Admin
-- Cloud KMS CryptoKey Encrypter/Decrypter
-- Storage Admin
+- Cloud KMS CryptoKey Encrypter/Decrypter on the KMS key
+- Storage Object User on the bucket
 
 A CLI example how to run bank-vaults based Vault configuration on Google Cloud:
 
 ```bash
-bank-vaults configure --google-cloud-kms-key-ring vault --google-cloud-kms-crypto-key bank-vaults --google-cloud-kms-location global --google-cloud-storage-bucket vault-ha --google-cloud-kms-project continual-flow-276578
+bank-vaults configure --mode google-cloud-kms-gcs --google-cloud-kms-key-ring vault --google-cloud-kms-crypto-key bank-vaults --google-cloud-kms-location global --google-cloud-storage-bucket vault-ha --google-cloud-kms-project continual-flow-276578
 ```
 
 ## Azure
 
-The Access Policy in which the Pod is running has to have the following IAM Roles:
-
-- Key Vault All Key permissions
-- Key Vault All Secret permissions
+The identity of the Pod needs the *Get* and *Set* secret permissions in the access policy of the Key Vault. If the Key Vault uses Azure role-based access control instead of access policies, assign the *Key Vault Secrets Officer* role to the identity.
 
 ## AWS
 
@@ -150,7 +148,7 @@ If this is not done, the invocation of `bank-vaults` will trigger an `InvalidCip
 An example how to encrypt the keys (specify `--profile` and `--region` accordingly):
 
 ```bash
-aws kms encrypt --key-id "alias/kms-key-alias" --encryption-context "Tool=bank-vaults"  --plaintext fileb://vault-unseal-0.txt --output text --query CiphertextBlob | base64 -D > vault-unseal-0
+aws kms encrypt --key-id "alias/kms-key-alias" --encryption-context "Tool=bank-vaults"  --plaintext fileb://vault-unseal-0.txt --output text --query CiphertextBlob | base64 --decode > vault-unseal-0
 ```
 
 From this point on copy the encrypted files to the appropriate S3 bucket.
@@ -158,10 +156,26 @@ As an additional security measure make sure to turn on encryption of the S3 buck
 
 ## Alibaba Cloud
 
+The access key needs permission to encrypt and decrypt with the KMS key, and to read and write objects in the OSS bucket.
+
 A CLI example how to run bank-vaults based Vault unsealing on Alibaba Cloud:
 
 ```bash
 bank-vaults unseal --mode alibaba-kms-oss --alibaba-access-key-id ${ALIBABA_ACCESS_KEY_ID} --alibaba-access-key-secret ${ALIBABA_ACCESS_KEY_SECRET} --alibaba-kms-region eu-central-1 --alibaba-kms-key-id ${ALIBABA_KMS_KEY_UUID} --alibaba-oss-endpoint oss-eu-central-1.aliyuncs.com --alibaba-oss-bucket bank-vaults
+```
+
+## Oracle Cloud
+
+The identity needs permission to encrypt and decrypt with the KMS key, and to read and write objects in the Object Storage bucket.
+
+## Remote Vault
+
+If you store the keys in another Vault instance, the role or token needs a policy on that instance that allows access to the path of the unseal keys. For example, if the path is `secret/data/vault-keys`:
+
+```hcl
+path "secret/data/vault-keys/*" {
+  capabilities = ["create", "read", "update"]
+}
 ```
 
 ## Kubernetes

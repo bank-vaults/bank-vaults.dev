@@ -29,10 +29,9 @@ In addition to keeping project dependencies up-to-date, the development environm
 
 This is currently a manual process:
 
-1. Run `nix flake update` in the project repo
-2. Run `versions` to see current versions of relevant dependencies
-3. Update versions in the `Makefile` to reflect the output of the previous command
-4. Commit and push changes
+1. Update the versions of the tools in the `Makefile` of the project (the `*_VERSION` variables)
+2. Delete the `bin` directory and run `make deps` to install the new versions
+3. Commit and push changes
 
 ## Reviewing community contributions
 

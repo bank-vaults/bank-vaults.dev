@@ -16,40 +16,27 @@ We support the following three scenarios:
 
 ## Prerequisites
 
-1. Install the [Istio operator](https://github.com/banzaicloud/istio-operator).
-1. Make sure you have [mTLS](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/#lock-down-mutual-tls-for-the-entire-mesh) enabled in the Istio mesh through the operator with the following command:
-
-    Enable mTLS if it is not set to `STRICT`:
+1. [Install Istio](https://istio.io/latest/docs/setup/install/).
+1. Enable [mTLS](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/#lock-down-mutual-tls-for-the-entire-mesh) for the entire mesh. This applies to all applications in the cluster in Istio-enabled namespaces. If the root namespace of your Istio installation is not `istio-system`, change the namespace.
 
     ```bash
-    kubectl patch istio -n istio-system mesh --type=json -p='[{"op": "replace", "path": "/spec/meshPolicy/mtlsMode", "value":STRICT}]'
-    ```
-
-1. Check that mesh is configured with `mTLS` turned on which applies to all applications in the cluster in Istio-enabled namespaces. You can change this if you would like to use another policy.
-
-    ```bash
-    kubectl get meshpolicy default -o yaml
-    ```
-
-    Expected output:
-
-    ```yaml
-    apiVersion: authentication.istio.io/v1alpha1
-    kind: MeshPolicy
+    kubectl apply -f - <<EOF
+    apiVersion: security.istio.io/v1
+    kind: PeerAuthentication
     metadata:
       name: default
-      labels:
-        app: security
+      namespace: istio-system
     spec:
-      peers:
-      - mtls: {}
+      mtls:
+        mode: STRICT
+    EOF
     ```
 
 Now your cluster is properly running on Istio with mTLS enabled globally.
 
 ## Install the Bank-Vaults components
 
-1. You are recommended to create a separate namespace for Bank-Vaults called `vault-system`. You can enable Istio sidecar injection here as well, but Kubernetes won't be able to call back the webhook properly since mTLS is enabled (and Kubernetes is outside of the Istio mesh). To overcome this, apply a `PERMISSIVE` Istio authentication policy to the `vault-secrets-webhook` Service itself, so Kubernetes can call it back without Istio mutual TLS authentication.
+1. You are recommended to create a separate namespace for Bank-Vaults called `vault-system`. You can enable Istio sidecar injection here as well, but Kubernetes won't be able to call back the webhook properly since mTLS is enabled (and Kubernetes is outside of the Istio mesh). To overcome this, apply a `PERMISSIVE` Istio authentication policy to the `vault-secrets-webhook` pods, so Kubernetes can call it back without Istio mutual TLS authentication.
 
     ```bash
     kubectl create namespace vault-system
@@ -58,26 +45,24 @@ Now your cluster is properly running on Istio with mTLS enabled globally.
 
     ```bash
     kubectl apply -f - <<EOF
-    apiVersion: authentication.istio.io/v1alpha1
-    kind: Policy
+    apiVersion: security.istio.io/v1
+    kind: PeerAuthentication
     metadata:
       name: vault-secrets-webhook
       namespace: vault-system
-      labels:
-        app: security
     spec:
-      targets:
-      - name: vault-secrets-webhook
-      peers:
-      - mtls:
-          mode: PERMISSIVE
+      selector:
+        matchLabels:
+          app.kubernetes.io/name: vault-secrets-webhook
+      mtls:
+        mode: PERMISSIVE
     EOF
     ```
 
-1. Now you can install the operator and the webhook to the prepared namespace:
+1. Now you can install the operator and the webhook to the prepared namespace. The webhook accepts the Vault address set in the `vault.security.banzaicloud.io/vault-addr` annotation of the demo application only if it is the same as the `VAULT_ADDR` of the webhook, or if it is listed in `VAULT_ADDR_ALLOWLIST`:
 
     ```bash
-    helm upgrade --install --wait vault-secrets-webhook oci://ghcr.io/bank-vaults/helm-charts/vault-secrets-webhook --namespace vault-system --create-namespace
+    helm upgrade --install --wait vault-secrets-webhook oci://ghcr.io/bank-vaults/helm-charts/vault-secrets-webhook --namespace vault-system --create-namespace --set env.VAULT_ADDR_ALLOWLIST=https://vault.vault:8200
     helm upgrade --install --wait vault-operator oci://ghcr.io/bank-vaults/helm-charts/vault-operator --namespace vault-system
     ```
 

@@ -95,7 +95,7 @@ groups:
       - admin
     metadata:
       admin: "true"
-      priviliged: "true"
+      privileged: "true"
     type: external
 
 group-aliases:
@@ -126,6 +126,7 @@ secrets:
 Mounts a non-default plugin's path.
 
 ```yaml
+secrets:
   - path: ethereum-gateway
     type: plugin
     plugin_name: ethereum-plugin
@@ -151,6 +152,7 @@ secrets:
       root/generate:
       - name: internal
         common_name: vault.default
+        create_only: true # Don't generate a new root certificate every time the configuration is applied
       roles:
       - name: default
         allowed_domains: localhost,pod,svc,default
@@ -207,3 +209,28 @@ secrets:
             permit-port-forwarding: ""
             permit-agent-forwarding: ""
 ```
+
+## Bank-Vaults options {#bank-vaults-options}
+
+You can add the following options to the entries under `configuration`. Bank-Vaults handles these options and doesn't send them to Vault.
+
+| Option | Description |
+|--------|-------------|
+| `create_only: true` | Write the entry only if it doesn't exist in Vault yet. Use it for entries that create something new on every write, for example, the PKI root certificate. |
+| `rotate: true` | Ask Vault to rotate the root credentials. Works for the `config` entries of the `database` engine, and for the `config/root` entry of the `aws` engine. The rotation runs when the configuration is applied to an engine that is already mounted. Bank-Vaults doesn't update an existing entry that has this option. After the rotation only Vault knows the password, so use a dedicated user. |
+| `save_to: <path>` | Save the response of Vault to this path of a KV version 2 engine, for example, `secret/data/pki/ca`. The secret must not exist yet. |
+
+For example, to rotate the root credentials of the AWS engine, use `config/root` instead of `config`:
+
+```yaml
+secrets:
+  - type: aws
+    configuration:
+      config/root:
+        - access_key: "${env `AWS_ACCESS_KEY_ID`}"
+          secret_key: "${env `AWS_SECRET_ACCESS_KEY`}"
+          region: us-east-1
+          rotate: true
+```
+
+In the `allowed_domains`, `allowed_uri_sans`, and `allowed_other_sans` fields of the PKI roles you can use the [`accessor` function]({{< relref "/docs/operator/templating-configuration.md#accessor" >}}), if the value of the field is a YAML list.

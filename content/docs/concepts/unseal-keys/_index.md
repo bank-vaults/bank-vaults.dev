@@ -39,6 +39,26 @@ HashiCorp [recommends revoking the root tokens](https://developer.hashicorp.com/
 
 If you want to decrypt the root token for some reason, see {{% xref "/docs/concepts/unseal-keys/decrypt-root-token.md" %}}.
 
+## Rotate the Google Cloud KMS key
+
+Cloud KMS decrypts a value with the key version that encrypted it, so after you rotate the key the stored keys are still bound to the old version. The first time Bank-Vaults reads a key that isn't on the primary version, it encrypts every stored key (`vault-root`, `vault-test`, `vault-unseal-N` and `vault-recovery-N`) again with the primary version and writes them back, and logs a `re-encrypted key` line for each key it moved. Keys that are already on the primary version are skipped without a log line.
+
+A healthy, unsealed cluster may not read any key for a long time, so start a pass yourself after the rotation, for example by restarting the configurer:
+
+```bash
+kubectl rollout restart deployment <vault-name>-configurer
+```
+
+If a key can't be moved, Bank-Vaults logs an `error re-encrypting stored keys with the primary key version` warning and leaves the key it read on the old version, so the next read starts another pass. Fix the cause the warning names (usually a missing permission), then restart the configurer again until there are no more warnings.
+
+This needs the `cloudkms.cryptoKeyVersions.useToEncrypt` permission on the key and write access to the GCS bucket, in addition to what reading the keys needs. Re-encrypting overwrites the existing objects in the bucket, so the Storage Object Creator role isn't enough, use Storage Object User or a role that also grants `storage.objects.delete`. With a read-only service account the reads keep working, but every read logs a warning and the keys stay on the old version.
+
+When every key has been moved, retire the old key version like this:
+
+1. Disable the old key version, but don't destroy it yet.
+2. Check that every key still decrypts, for example by restarting the configurer and a Vault pod and making sure Vault unseals and the configurer runs without errors.
+3. Only then destroy the old key version. If something fails while it's disabled, enable it again and look at the logs first.
+
 ## Unseal Vault
 
 > Unsealing is the process of constructing the master key necessary to read the decryption key to decrypt data, allowing access to Vault. ([From the official Vault documentation](https://developer.hashicorp.com/vault/docs/concepts/seal))

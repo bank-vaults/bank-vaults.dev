@@ -5,6 +5,19 @@ weight: 10
 
 {{< include-headless "deploy-mutating-webhook.md"  >}}
 
+## Restrict who can call the webhook {#restrict-callers}
+
+By default, the webhook does not check who sends it admission requests, so anyone who can reach its port can [read the secrets it has access to](https://github.com/bank-vaults/vault-secrets-webhook/security/advisories/GHSA-ppxq-h2rm-pc23). Since v1.25.0, you can restrict this with the following Helm chart values. Upgrading alone is not enough, because both are off by default. Set at least one of them, preferably both:
+
+- `clientAuth.caSecretName`: only callers with a client certificate from this CA can use the webhook. You have to configure the API server to send one.
+- `networkPolicy`: only the addresses that you list can reach the webhook. Your network plugin has to support network policies.
+
+{{< warning >}}
+Test your setup before relying on it. With the default `Ignore` failure policy, objects are admitted without their secrets, and without an error, if the API server cannot reach the webhook or is rejected by it.
+{{< /warning >}}
+
+For the detailed steps, see the [README of the Helm chart](https://github.com/bank-vaults/vault-secrets-webhook/blob/v{{< param "latest_vault_secrets_webhook" >}}/deploy/charts/vault-secrets-webhook/README.md#restricting-who-can-call-the-webhook).
+
 ## Deploy the webhook from a private registry
 
 If you are getting the **x509: certificate signed by unknown authority app=vault-secrets-webhook** error when the webhook is trying to download the manifest from a private image registry, you can:

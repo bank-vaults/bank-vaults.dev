@@ -25,6 +25,10 @@ For the configuration options of the chart, see the [list of Helm chart values](
 
 The Vault secrets webhook mutates every Pod that has a `vault:` reference, regardless of the annotations of the secrets-webhook. If you run both webhooks in a cluster, use the `namespaceSelector` value of the charts so that they handle different namespaces.
 
+## Restrict who can call the webhook {#restrict-callers}
+
+By default, anyone who can reach the port of the webhook can [read the secrets it has access to](https://github.com/bank-vaults/secrets-webhook/security/advisories/GHSA-pwhg-3385-jx22). Since v0.6.0, you can [restrict the callers]({{< relref "/docs/mutating-webhook/deploy.md#restrict-callers" >}}) with the same Helm chart values as in the Vault secrets webhook. For the detailed steps, see the [README of the Helm chart](https://github.com/bank-vaults/secrets-webhook/blob/v0.6.0/deploy/charts/secrets-webhook/README.md#restricting-who-can-call-the-webhook).
+
 ## Select the provider {#provider}
 
 The webhook changes only those objects that have a provider. Set the `secrets-webhook.security.bank-vaults.io/provider` annotation on the object, for example:
